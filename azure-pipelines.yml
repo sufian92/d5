@@ -7,9 +7,9 @@ trigger:
 
 pool:
   name: SelfHostedPool   # ✅ Correct key is "name", not "vmImage"
-  # You can optionally specify "demands" if your self-hosted agent has specific tools.
 
 steps:
+# 🧱 Build the project
 - task: Maven@3
   inputs:
     mavenPomFile: 'pom.xml'
@@ -19,13 +19,17 @@ steps:
     jdkArchitectureOption: 'x64'
     publishJUnitResults: true
     testResultsFiles: '**/surefire-reports/TEST-*.xml'
-    goals: 'package'
+    goals: 'clean package'
+
+# 📦 Copy the generated WAR file to the staging directory
 - task: CopyFiles@2
   inputs:
-    Contents: '**/.war'
-    TargetFolder: '$(build.artifactstagingdirectory)'
+    Contents: '**/*.war'                  # ✅ FIXED: was **/.war — missing asterisk before the dot
+    TargetFolder: '$(Build.ArtifactStagingDirectory)'
+
+# 🚀 Publish the WAR file as a build artifact
 - task: PublishBuildArtifacts@1
   inputs:
-    PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)'  # ✅ FIXED capitalization (case-sensitive)
     ArtifactName: 'warfile'
     publishLocation: 'Container'
