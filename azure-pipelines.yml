@@ -1,35 +1,65 @@
-# Maven
-# Build your Java project and run tests with Apache Maven.
+# ============================================================
+# 🚀 Java Maven Build + Azure Web App Deployment Pipeline
+# ============================================================
+# Builds a Java WAR file and deploys it to an Azure Web App
 # Learn more: https://learn.microsoft.com/azure/devops/pipelines/languages/java
+# ============================================================
 
 trigger:
-- master
+- master   # or main — adjust based on your default branch
 
 pool:
-  name: SelfHostedPool   # ✅ Correct key is "name", not "vmImage"
+  name: SelfHostedPool   # Use your own self-hosted agent pool name
+
+variables:
+  # 🔧 Replace these with your actual values
+  ConnectedServiceName: 'QA'   # <-- Name of your Azure service connection
+  WebAppName: 'webAppLinux'                     # <-- Your Azure Web App name
+  WebAppKind: 'sufiandevopsdemo'                          # or 'webAppWindows' if applicable
 
 steps:
-# 🧱 Build the project
+# ============================================================
+# 🧱 Step 1: Build the Java project with Maven
+# ============================================================
 - task: Maven@3
+  displayName: 'Build with Maven'
   inputs:
     mavenPomFile: 'pom.xml'
     mavenOptions: '-Xmx3072m'
     javaHomeOption: 'JDKVersion'
-    jdkVersionOption: '1.11'
+    jdkVersionOption: '1.11'          # Use the same Java version as your Web App runtime
     jdkArchitectureOption: 'x64'
     publishJUnitResults: true
     testResultsFiles: '**/surefire-reports/TEST-*.xml'
     goals: 'clean package'
 
-# 📦 Copy the generated WAR file to the staging directory
+# ============================================================
+# 📦 Step 2: Copy the generated WAR file to the artifact staging directory
+# ============================================================
 - task: CopyFiles@2
+  displayName: 'Copy WAR file to staging directory'
   inputs:
-    Contents: '**/*.war'                  # ✅ FIXED: was **/.war — missing asterisk before the dot
+    Contents: '**/*.war'                        # Find all WARs in the repo
     TargetFolder: '$(Build.ArtifactStagingDirectory)'
 
-# 🚀 Publish the WAR file as a build artifact
+# ============================================================
+# 🧳 Step 3: Publish the WAR file as a build artifact
+# ============================================================
 - task: PublishBuildArtifacts@1
+  displayName: 'Publish WAR as pipeline artifact'
   inputs:
-    PathtoPublish: '$(Build.ArtifactStagingDirectory)'  # ✅ FIXED capitalization (case-sensitive)
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)'
     ArtifactName: 'warfile'
     publishLocation: 'Container'
+
+# ============================================================
+# 🚀 Step 4: Deploy the WAR file to Azure Web App
+# ============================================================
+- task: AzureWebApp@1
+  displayName: 'Deploy WAR to Azure Web App'
+  inputs:
+    azureSubscription: '$(ConnectedServiceName)'   # Uses your Azure service connection
+    appName: '$(WebAppName)'                       # Azure Web App name
+    package: '$(Build.ArtifactStagingDirectory)/**/*.war'  # Path to the WAR file
+    appType: '$(WebAppKind)'                       # webAppLinux or webAppWindows
+    # startupCommand: 'java -jar /home/site/wwwroot/app.jar'  # ❌ Not needed for WAR/Tomcat apps
