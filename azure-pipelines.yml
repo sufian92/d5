@@ -14,8 +14,8 @@ pool:
 variables:
   # 🔧 Replace these with your actual values
   ConnectedServiceName: 'QA'   # <-- Name of your Azure service connection
-  WebAppName: 'webAppLinux'                     # <-- Your Azure Web App name
-  WebAppKind: 'sufiandevopsdemo'                          # or 'webAppWindows' if applicable
+  WebAppName: 'sufiandevopsdemo'                     # <-- Your Azure Web App name
+  WebAppKind: 'webAppLinux'                          # or 'webAppWindows' if applicable
 
 steps:
 # ============================================================
